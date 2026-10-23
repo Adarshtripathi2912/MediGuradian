@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Edit' if mode == 'edit' else 'Add' }} medicine - MediGuardian{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ 'Edit medicine' if mode == 'edit' else 'Add a medicine' }}</h1>
+  <p>Enter what is written on the box or your doctor's prescription.</p></div>
+<form method="post" class="form-card" novalidate>
+  <input type="hidden" name="csrf" value="{{ csrf() }}">
+  <div class="field ac"><label for="name">Medicine name</label>
+    <input id="name" name="name" type="text" value="{{ m.name }}" autocomplete="off" autocapitalize="words" required
+           role="combobox" aria-expanded="false" aria-controls="ac-list" {{ 'autofocus' if mode == 'add' }}>
+    <div id="ac-list" class="ac-list" role="listbox" hidden></div></div>
+  <div class="field"><label for="dosage">Strength or dosage</label><p class="hint">For example: 500 mg, 10 mg/5 ml.</p>
+    <input id="dosage" name="dosage" type="text" value="{{ m.dosage }}" required></div>
+  <div class="pair">
+    <div class="field"><label for="dq">Amount per dose</label>
+      <input id="dq" name="dose_qty" type="number" min="0.01" step="any" inputmode="decimal" value="{{ fmt(m.dose_qty) if m.dose_qty is not none else 1 }}" required></div>
+    <div class="field"><label for="unit">Unit</label>
+      <select id="unit" name="stock_unit">
+        {% for u in units %}<option value="{{ u }}" {{ 'selected' if (m.stock_unit or 'tablets') == u }}>{{ u }}</option>{% endfor %}
+      </select></div>
+  </div>
+  <div class="field"><label for="stock">How many do you have now?</label><p class="hint">Used to warn you 1 to 2 days before you run out.</p>
+    <input id="stock" name="stock" type="number" min="0" step="any" inputmode="decimal" value="{{ fmt(m.stock) if m.stock is not none else 30 }}" required></div>
+  <div class="field"><label for="ins">Instructions <span class="muted" style="font-weight:400">(optional)</span></label>
+    <input id="ins" name="instructions" type="text" value="{{ m.instructions or '' }}" placeholder="After food, with water"></div>
+  <button class="btn block" type="submit">{{ 'Save changes' if mode == 'edit' else 'Save and choose times' }}</button>
+  {% if mode == 'edit' %}<p style="text-align:center;margin:16px 0 0"><a href="{{ url_for('medicines') }}">Cancel</a></p>{% endif %}
+</form>
+{% endblock %}

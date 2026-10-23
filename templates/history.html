@@ -1,0 +1,38 @@
+{% extends 'base.html' %}{% from '_icons.html' import icon %}
+{% block title %}History - MediGuardian{% endblock %}
+{% block content %}
+<div class="page-head"><h1>History</h1><p>A record of every dose, to share with your doctor.</p></div>
+<div class="card adh" style="margin-bottom:26px">
+  <div class="ring" style="--p:{{ adh.pct or 0 }}"><span>{{ (adh.pct ~ '%') if adh.pct is not none else '-' }}</span></div>
+  <div><h3>Last 7 days</h3>
+    {% if adh.pct is none %}<p class="muted" style="margin:4px 0 0">No doses recorded yet.</p>
+    {% else %}<p class="muted" style="margin:4px 0 0">{{ adh.taken }} taken, {{ adh.missed }} not confirmed.</p>{% endif %}</div>
+</div>
+
+{% if not grouped %}
+  <div class="card empty">{{ icon('history') }}<h2>Nothing here yet</h2><p>Doses you take or miss will appear here.</p></div>
+{% endif %}
+{% for day, items in grouped.items() %}
+  <section class="day"><h3>{{ day | dlabel }}</h3>
+  <div class="card" style="padding:6px 18px">
+    {% for h in items %}
+    <div class="hrow">
+      <div><b>{{ h.medicine_name }}</b><div class="muted small">{{ h.dosage }} &middot; due {{ h.scheduled_at | dt12 }}</div></div>
+      {% if h.status == 'Taken' %}<span class="badge taken">{{ icon('check') }}Taken {{ h.taken_at | dt12 }}</span>
+      {% else %}<span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="badge missed">{{ icon('alert') }}Missed</span>
+        <span class="small muted">{{ 'Caregiver alerted' if h.alert_sent else 'No alert sent' }}</span></span>{% endif %}
+    </div>
+    {% endfor %}
+  </div></section>
+{% endfor %}
+
+{% if alerts %}
+<div class="section-title"><h2>Messages to caregivers</h2></div>
+<div class="card" style="padding:6px 18px">
+  {% for a in alerts %}
+  <div class="hrow"><div><b class="small">{{ a.subject }}</b><div class="muted small">To {{ a.recipient }} &middot; {{ a.created_at[:16].replace('T',' ') }}</div></div>
+    <span class="badge {{ a.status }}">{{ {'sent':'Sent','failed':'Failed','not_configured':'Not sent'}[a.status] }}</span></div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

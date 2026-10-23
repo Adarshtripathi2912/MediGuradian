@@ -1,0 +1,24 @@
+{% extends 'base.html' %}{% from '_icons.html' import icon %}
+{% block title %}Schedule - MediGuardian{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Daily schedule</h1><p>Your reminders and the days they repeat.</p></div>
+{% if not rows %}
+  <div class="card empty">{{ icon('clock') }}<h2>No reminder times yet</h2><p>Pick a medicine and choose when to take it.</p>
+  <a class="btn" href="{{ url_for('reminder_add') }}">{{ icon('plus') }}Add reminder</a></div>
+{% else %}
+  <a class="btn block" href="{{ url_for('reminder_add') }}" style="margin-bottom:16px">{{ icon('plus') }}Add reminder</a>
+  <div class="stack">
+  {% for r in rows %}
+    <div class="row {{ '' if r.active else 'off' }}">
+      <div class="grow"><b>{{ r.reminder_time | t12 }}</b><span>{{ r.name }}</span><span class="muted small">{{ qty(r.dose_qty, r.stock_unit) }} &middot; {{ days_label(r.days) }}{{ '' if r.active else ' - paused' }}</span></div>
+      <div class="actions">
+        <form method="post" action="{{ url_for('reminder_toggle', rid=r.id) }}"><input type="hidden" name="csrf" value="{{ csrf() }}">
+          <button class="btn small ghost" type="submit">{{ 'Pause' if r.active else 'Resume' }}</button></form>
+        <form method="post" action="{{ url_for('reminder_delete', rid=r.id) }}" data-confirm="Delete the {{ r.reminder_time | t12 }} reminder for {{ r.name }}?">
+          <input type="hidden" name="csrf" value="{{ csrf() }}"><button class="btn small danger" type="submit">Delete</button></form>
+      </div>
+    </div>
+  {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

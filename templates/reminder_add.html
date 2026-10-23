@@ -1,0 +1,29 @@
+{% extends 'base.html' %}{% from '_icons.html' import icon %}
+{% block title %}Set times - MediGuardian{% endblock %}
+{% block content %}
+<div class="page-head"><h1>When do you take it?</h1><p>Choose one or more times and the days they repeat.</p></div>
+{% if not meds %}
+  <div class="card empty">{{ icon('pill') }}<h2>Add a medicine first</h2><a class="btn" href="{{ url_for('medicine_add') }}">Add a medicine</a></div>
+{% else %}
+<form method="post" class="form-card" novalidate>
+  <input type="hidden" name="csrf" value="{{ csrf() }}">
+  <div class="field"><label for="mid">Medicine</label>
+    <select id="mid" name="medicine_id" required>
+      {% for m in meds %}<option value="{{ m.id }}" {{ 'selected' if m.id == selected }}>{{ m.name }} ({{ m.dosage }})</option>{% endfor %}
+    </select></div>
+  <div class="field"><label>Times</label>
+    <div class="chips">
+      {% for t, lbl in [('08:00','Morning 8:00 AM'),('13:00','Afternoon 1:00 PM'),('20:00','Evening 8:00 PM'),('22:00','Bedtime 10:00 PM')] %}
+        <span><input type="checkbox" id="q{{ loop.index }}" name="times" value="{{ t }}"><label for="q{{ loop.index }}">{{ lbl }}</label></span>
+      {% endfor %}
+    </div>
+    <label for="custom" class="small" style="font-weight:400">Or pick another time</label>
+    <input id="custom" type="time" name="times"></div>
+  <div class="field"><label>Days</label><p class="hint">Leave all days selected for a daily reminder.</p>
+    <div class="days">
+      {% for d in day_names %}<span><input type="checkbox" id="d{{ loop.index0 }}" name="days" value="{{ loop.index0 }}" checked><label for="d{{ loop.index0 }}">{{ d }}</label></span>{% endfor %}
+    </div></div>
+  <button class="btn block" type="submit">Save reminders</button>
+</form>
+{% endif %}
+{% endblock %}

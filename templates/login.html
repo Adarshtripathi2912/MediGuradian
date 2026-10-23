@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% from '_icons.html' import icon %}
+{% block title %}Sign in - MediGuardian{% endblock %}
+{% block body %}
+<div class="auth">
+  <div class="logo"><img src="{{ url_for('static', filename='icon.svg') }}" width="52" height="52" alt=""><h1>MediGuardian</h1></div>
+  <p class="lead">Never miss a medicine. Keep the people who care about you in the loop.</p>
+  <form method="post" class="form-card" novalidate>
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <div class="field"><label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required autofocus></div>
+    <div class="field"><label for="pw">Password</label>
+      <input id="pw" name="password" type="password" autocomplete="current-password" required></div>
+    <button class="btn block" type="submit">Sign in</button>
+  </form>
+  <p style="text-align:center;margin-top:20px">New here? <a href="{{ url_for('register') }}"><b>Create an account</b></a></p>
+</div>
+{% endblock %}

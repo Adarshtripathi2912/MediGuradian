@@ -1,0 +1,43 @@
+{% from '_icons.html' import icon %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1B5FC1">
+<title>{% block title %}MediGuardian{% endblock %}</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{% if not user_name %}noauth{% endif %}">
+{% if user_name %}
+<header class="topbar">
+  <a class="brand" href="{{ url_for('today') }}"><img src="{{ url_for('static', filename='icon.svg') }}" width="34" height="34" alt="">MediGuardian</a>
+  <form class="who" method="post" action="{{ url_for('logout') }}">
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <span class="name">{{ user_name.split()[0] }}</span>
+    <button class="linkbtn" type="submit">Sign out</button>
+  </form>
+</header>
+<nav class="tabs" aria-label="Main">
+  {% for ep, label, ic in [('today','Home','today'),('medicines','Medicines','pill'),('search','Search','search'),('reminders','Schedule','clock'),('history','History','history'),('caregivers','Caregiver','care')] %}
+  <a href="{{ url_for(ep) }}" {% if endpoint in (ep, ep ~ '_add') or (ep=='medicines' and endpoint=='medicine_add') or (ep=='reminders' and endpoint=='reminder_add') %}aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span></a>
+  {% endfor %}
+</nav>
+{% endif %}
+
+<div class="flashes" role="status" aria-live="polite">
+{% for cat, msg in get_flashed_messages(with_categories=true) %}
+  <div class="flash {{ cat }}">{{ icon('check' if cat=='success' else 'alert') }}<span>{{ msg }}</span></div>
+{% endfor %}
+</div>
+
+{% block body %}<main>{% block content %}{% endblock %}</main>{% endblock %}
+{% if user_name %}<script>window.MG_POLL = true;</script>{% endif %}
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

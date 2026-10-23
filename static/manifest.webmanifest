@@ -1,0 +1,3 @@
+{"name":"MediGuardian","short_name":"MediGuardian","start_url":"/today","display":"standalone",
+ "background_color":"#F1F5F8","theme_color":"#1B5FC1",
+ "icons":[{"src":"/static/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}

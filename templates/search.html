@@ -1,0 +1,51 @@
+{% extends 'base.html' %}{% from '_icons.html' import icon %}
+{% block title %}Search medicine - MediGuardian{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Medicine search</h1><p>Look up what a medicine is for, its side effects and warnings.</p></div>
+<div class="disclaimer" role="note">{{ icon('alert') }}<div>This information is general and does not replace advice from your doctor or pharmacist. MediGuardian never prescribes or changes your dose.</div></div>
+<form class="searchbar" method="get" action="{{ url_for('search') }}">
+  <label for="q" class="sr">Medicine name</label>
+  <input id="q" name="q" type="text" value="{{ q }}" placeholder="e.g. Dolo 650, Crocin, Telma or metformin" autocomplete="off" required>
+  <button class="btn" type="submit">{{ icon('search') }}Search</button>
+</form>
+
+{% if result is not none %}
+  {% if mine %}
+  <h2 style="margin-bottom:10px">In your medicines</h2>
+  <div class="stack" style="margin-bottom:24px">{% for m in mine %}
+    <div class="row"><div class="grow"><b>{{ m.name }}</b><span class="muted">{{ m.dosage }}{% if m.instructions %} &middot; {{ m.instructions }}{% endif %}</span></div>
+    <a class="btn small ghost" href="{{ url_for('medicine_edit', mid=m.id) }}">Open</a></div>{% endfor %}</div>
+  {% endif %}
+
+  {% if local %}
+  <div class="section-title"><h2>Indian brand and generic catalogue</h2></div>
+  <div class="card" style="padding:6px 18px">{% for l in local %}
+    <div class="hrow"><div><b>{{ l.name }}</b><div class="muted small">{{ l.generic }}{% if l.category %} &middot; {{ l.category }}{% endif %}</div></div>
+    <a class="btn small ghost" href="{{ url_for('medicine_add', name=l.name) }}">Add</a></div>{% endfor %}</div>
+  <p class="small muted">Catalogue matches are for name discovery only. They are not medical advice or dosing instructions.</p>
+  {% endif %}
+
+  {% if result.status == 'unavailable' %}
+    <div class="notice warn">{{ icon('alert') }}<div><b>The optional US FDA drug database can't be reached right now.</b> {% if not local %}Check your internet connection or try another spelling. {% endif %}Any Indian catalogue matches above are still available.</div></div>
+  {% elif result.status == 'none' %}
+    {% if not local %}<div class="card empty">{{ icon('search') }}<h2>No matching catalogue entry or US label for "{{ q }}"</h2>
+      <p>Try a brand or generic name, check spelling, or ask a pharmacist. This catalogue is limited and may not contain every Indian medicine.</p></div>{% endif %}
+  {% else %}
+    <div class="stack">
+    {% for r in result.results %}
+      <article class="card info">
+        <h2>{{ r.brand }}</h2>
+        <div class="muted small">{{ r.generic }}{% if r.manufacturer %} &middot; {{ r.manufacturer }}{% endif %}</div>
+        {% for s in r.sections %}<h3>{{ s.label }}</h3><p>{{ s.text }}</p>{% endfor %}
+        {% if not r.sections %}<p class="muted">This label has no summary sections.</p>{% endif %}
+        <a class="btn small ghost" style="margin-top:16px" href="{{ url_for('medicine_add', name=r.brand.split(',')[0]) }}">{{ icon('plus') }}Add to my medicines</a>
+      </article>
+    {% endfor %}
+    </div>
+    <p class="small muted" style="margin-top:14px">Source: openFDA drug labels (US Food and Drug Administration).</p>
+  {% endif %}
+
+{% else %}
+  <div class="card empty">{{ icon('search') }}<h2>Search by medicine name</h2><p>Brand or generic names both work.</p></div>
+{% endif %}
+{% endblock %}

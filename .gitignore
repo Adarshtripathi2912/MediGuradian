@@ -1,0 +1,6 @@
+venv/
+.venv/
+*.db
+__pycache__/
+.env
+*.py[cod]

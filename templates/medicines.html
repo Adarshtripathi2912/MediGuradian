@@ -1,0 +1,44 @@
+{% extends 'base.html' %}{% from '_icons.html' import icon %}
+{% block title %}Medicines - MediGuardian{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Your medicines</h1><p>What you take, how much is left, and how long it will last.</p></div>
+{% if not meds %}
+  <div class="card empty">{{ icon('pill') }}<h2>No medicines yet</h2><p>Add the medicines you take so we can remind you.</p>
+  <a class="btn" href="{{ url_for('medicine_add') }}">{{ icon('plus') }}Add a medicine</a></div>
+{% else %}
+  <a class="btn block" href="{{ url_for('medicine_add') }}" style="margin-bottom:16px">{{ icon('plus') }}Add a medicine</a>
+  <div class="stack">
+  {% for m in meds %}
+    <div class="card" id="m{{ m.id }}">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+        <div><b style="font-size:20px">{{ m.name }}</b>
+          <div class="muted">{{ m.dosage }} &middot; {{ qty(m.dose_qty, m.stock_unit) }} per dose</div>
+          {% if m.instructions %}<div class="muted small">{{ m.instructions }}</div>{% endif %}</div>
+        {% if m.level == 'ok' %}<span class="badge sent">Stock OK</span>
+        {% elif m.level == 'low' %}<span class="badge due">Low</span>
+        {% else %}<span class="badge missed">{{ {'out':'Out','insufficient':'Not enough','runout':'Running out'}[m.level] }}</span>{% endif %}
+      </div>
+      <div class="meter {{ m.level }}" aria-hidden="true"><i style="width:{{ [100, (m.days_left or 30) / 30 * 100]|min if m.days_left is not none else ([m.stock*4,100]|min) }}%"></i></div>
+      <div class="small" style="margin-bottom:6px"><b>{{ qty(m.stock, m.stock_unit) }} left</b>
+        {% if m.days_left is not none %} &middot; {{ 'lasts less than a day' if m.days_left < 1 else 'lasts about ' ~ days_text(m.days_left) }}
+        <span class="muted">({{ qty(m.daily_use|round(2), m.stock_unit) }}/day, {{ m.n_rem }} reminder{{ '' if m.n_rem == 1 else 's' }})</span>
+        {% else %}<span class="muted"> &middot; set reminder times to estimate how long it lasts</span>{% endif %}</div>
+      {% if m.level != 'ok' %}<div class="small" style="color:var(--red);font-weight:700">{{ msg(m) }}</div>{% endif %}
+      <form class="stockline" method="post" action="{{ url_for('medicine_stock', mid=m.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf() }}">
+        <label for="s{{ m.id }}" class="small" style="margin:0">Bought more?</label>
+        <input id="s{{ m.id }}" type="number" name="stock" min="0" step="any" inputmode="decimal" placeholder="0" required>
+        <button class="btn small ghost" type="submit" name="mode" value="add">Add</button>
+        <button class="btn small ghost" type="submit" name="mode" value="set">Set total</button>
+      </form>
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn small ghost" href="{{ url_for('reminder_add', medicine=m.id) }}">{{ icon('clock') }}Set times</a>
+        <a class="btn small ghost" href="{{ url_for('medicine_edit', mid=m.id) }}">{{ icon('edit') }}Edit</a>
+        <form method="post" action="{{ url_for('medicine_delete', mid=m.id) }}" data-confirm="Remove {{ m.name }} and its reminders?">
+          <input type="hidden" name="csrf" value="{{ csrf() }}"><button class="btn small danger" type="submit">Remove</button></form>
+      </div>
+    </div>
+  {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% from '_icons.html' import icon %}
+{% block content %}
+<div class="card empty" style="margin-top:40px">{{ icon('alert') }}<h2>{{ msg }}</h2>
+<p></p><a class="btn" href="{{ url_for('home') }}">Go to Today</a></div>
+{% endblock %}

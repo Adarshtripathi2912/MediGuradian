@@ -1,0 +1,91 @@
+{% extends 'base.html' %}{% from '_icons.html' import icon %}
+{% block title %}Today - MediGuardian{% endblock %}
+{% block content %}
+<div class="greet page-head"><h1>{{ greet }}, {{ user_name.split()[0] }}</h1><p>Dashboard &middot; {{ date_label }}</p></div>
+
+<div class="stats2" aria-label="Today at a glance">
+  <div class="stat"><b>{{ counts.medicines }}</b><span>medicine{{ '' if counts.medicines == 1 else 's' }}</span></div>
+  <div class="stat"><b>{{ counts.scheduled }}</b><span>dose{{ '' if counts.scheduled == 1 else 's' }} today</span></div>
+</div>
+<div class="stats3">
+  <div class="stat pending"><b>{{ counts.pending }}</b><span>pending</span></div>
+  <div class="stat taken"><b>{{ counts.taken }}</b><span>taken</span></div>
+  <div class="stat missed"><b>{{ counts.missed }}</b><span>missed</span></div>
+</div>
+<div style="height:14px"></div>
+{% if not counts.medicines %}
+  <div class="card empty">{{ icon('pill') }}<h2>Add your first medicine</h2>
+    <p>Tell MediGuardian what you take and when. We'll remind you and keep a record.</p>
+    <a class="btn" href="{{ url_for('medicine_add') }}">{{ icon('plus') }}Add a medicine</a></div>
+{% elif not doses %}
+  <div class="card empty">{{ icon('clock') }}<h2>Nothing scheduled today</h2>
+    <p>Add reminder times for your medicines, or check your weekly schedule.</p>
+    <a class="btn" href="{{ url_for('reminder_add') }}">{{ icon('plus') }}Set reminder times</a></div>
+{% else %}
+  <div class="capsules" role="img" aria-label="{{ counts.taken }} of {{ counts.scheduled }} doses taken today">
+    {% for d in doses %}<span class="capsule {{ d.state }}"></span>{% endfor %}
+  </div>
+  <div class="capsule-caption"><b>{{ counts.taken }} of {{ counts.scheduled }}</b> doses taken today</div>
+
+  {% if focus %}
+  <section class="focus {{ focus.state }}" aria-labelledby="focus-h">
+    <svg class="pillart" viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-40 32 32)"><rect x="8" y="21" width="48" height="22" rx="11" fill="#fff"/></g></svg>
+    <div class="when" id="focus-h">{{ 'Time to take' if focus.state == 'due' else 'Next dose' }}</div>
+    {% set parts = (focus.reminder_time | t12).split(' ') %}
+    <div class="big">{{ parts[0] }}<small>{{ parts[1] }}</small></div>
+    <div class="name">{{ focus.name }}</div>
+    <div class="how">{{ qty(focus.dose_qty, focus.stock_unit) }} &middot; {{ focus.dosage }}{% if focus.instructions %} &middot; {{ focus.instructions }}{% endif %}</div>
+    {% if focus.state == 'due' %}
+    <form method="post" action="{{ url_for('dose_taken', reminder_id=focus.id) }}">
+      <input type="hidden" name="csrf" value="{{ csrf() }}">
+      <button class="btn block" type="submit">{{ icon('check') }}I took it</button>
+    </form>
+    {% else %}<p style="margin:0;opacity:.9">We'll remind you at {{ focus.reminder_time | t12 }}.</p>{% endif %}
+  </section>
+  {% else %}
+  <section class="focus all-done"><div class="when">All done</div><div class="name" style="margin-top:6px">You've handled today's medicines.</div>
+    <p class="how" style="margin:6px 0 0">Nice work. See you tomorrow.</p></section>
+  {% endif %}
+
+  <div class="section-title"><h2>Today's doses</h2></div>
+  <div class="stack">
+  {% for d in doses %}
+    <div class="dose {{ d.state }}">
+      <div class="t">{{ d.reminder_time | t12 }}</div>
+      <div class="m"><b>{{ d.name }}</b><span class="muted small">{{ qty(d.dose_qty, d.stock_unit) }} &middot; {{ d.dosage }}</span></div>
+      {% if d.state == 'taken' %}<span class="badge taken">{{ icon('check') }}Taken {{ d.taken_at | dt12 }}</span>
+      {% elif d.state == 'missed' %}
+        <form method="post" action="{{ url_for('dose_taken', reminder_id=d.id) }}"><input type="hidden" name="csrf" value="{{ csrf() }}">
+        <button class="btn small green" type="submit">I took it</button></form>
+      {% elif d.state == 'due' %}
+        <form method="post" action="{{ url_for('dose_taken', reminder_id=d.id) }}"><input type="hidden" name="csrf" value="{{ csrf() }}">
+        <button class="btn small green" type="submit">I took it</button></form>
+      {% else %}<span class="badge upcoming">Upcoming</span>{% endif %}
+    </div>
+    {% if d.state == 'missed' %}<p class="small muted" style="margin:-6px 6px 0">Not confirmed in time. If you took it, tap "I took it" to update the record.</p>{% endif %}
+  {% endfor %}
+  </div>
+{% endif %}
+
+{% if warnings or not has_care %}
+<div class="section-title"><h2>Needs attention</h2></div>
+{% for w in warnings %}
+  <div class="notice {{ 'danger' if w.level in ('out','insufficient','runout') else 'warn' }}">{{ icon('alert') }}
+    <div>{{ w.text }} <a href="{{ url_for('medicines') }}#m{{ w.id }}">Update stock</a></div></div>
+{% endfor %}
+{% if not has_care %}
+  <div class="notice">{{ icon('care') }}<div>No caregiver yet. Add a family member to get a short email when doses are confirmed or missed. <a href="{{ url_for('caregivers') }}">Add caregiver</a></div></div>
+{% endif %}
+{% endif %}
+
+{% if adh.pct is not none %}
+<div class="section-title"><h2>Last 7 days</h2><a href="{{ url_for('history') }}">See history</a></div>
+<div class="stats">
+  <div class="stat"><b>{{ adh.pct }}%</b><span>of doses confirmed</span></div>
+  <div class="stat"><b>{{ adh.missed }}</b><span>not confirmed</span></div>
+</div>
+{% endif %}
+<div id="notify-bar" class="notice" hidden style="margin-top:18px">{{ icon('bell') }}
+  <div>Turn on alerts so your phone can remind you.<br><button id="notify-btn" class="linkbtn" type="button" style="padding-left:0">Turn on alerts</button></div></div>
+{% endblock %}
+{% block scripts %}{% endblock %}
