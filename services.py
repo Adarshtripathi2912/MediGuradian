@@ -50,15 +50,19 @@ def send_email(user_id, kind, to_addr, subject, body, conn=None):
                 "text": body,
             }
 
+            
             req = urllib.request.Request(
                 "https://api.resend.com/emails",
                 data=json.dumps(payload).encode("utf-8"),
                 headers={
                     "Authorization": f"Bearer {api_key}",
                     "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "User-Agent": "MediGuardian/1.0",
                 },
                 method="POST",
             )
+
 
             with urllib.request.urlopen(req, timeout=20) as response:
                 status = (
