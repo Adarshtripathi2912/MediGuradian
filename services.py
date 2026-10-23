@@ -26,46 +26,94 @@ def scheduled_dt(date_str, hhmm):
 
 
 # ---------------------------------------------------------------- email
+import json
+import urllib.request
+import urllib.error
+
+
 def smtp_configured():
-    return bool(os.environ.get("MG_SMTP_USER") and os.environ.get("MG_SMTP_PASS"))
+    # Keep the existing function name for compatibility.
+    return bool(os.environ.get("RESEND_API_KEY", "").strip())
 
 
 def send_email(user_id, kind, to_addr, subject, body, conn=None):
-    """Send an email and always record the outcome in the notifications table."""
+    """Send email through Resend and record the outcome."""
     status = "not_configured"
-    if smtp_configured():
+    api_key = os.environ.get("RESEND_API_KEY", "").strip()
+
+    if api_key:
         try:
-            msg = EmailMessage()
-            msg["From"] = os.environ["MG_SMTP_USER"]
-            msg["To"] = to_addr
-            msg["Subject"] = subject
-            msg.set_content(body)
-            with smtplib.SMTP(os.environ.get("MG_SMTP_HOST", "smtp.gmail.com"),
-                              int(os.environ.get("MG_SMTP_PORT", "587")), timeout=15) as s:
-                s.starttls()
-                s.login(os.environ["MG_SMTP_USER"].strip(), os.environ["MG_SMTP_PASS"].replace(" ", "").strip())
-                s.send_message(msg)
-            status = "sent"
-        except Exception as exc:                      # network, auth, etc.
+            payload = {
+                "from": "MediGuardian <onboarding@resend.dev>",
+                "to": [to_addr],
+                "subject": subject,
+                "text": body,
+            }
+
+            req = urllib.request.Request(
+                "https://api.resend.com/emails",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                },
+                method="POST",
+            )
+
+            with urllib.request.urlopen(req, timeout=20) as response:
+                status = (
+                    "sent"
+                    if 200 <= response.status < 300
+                    else "failed"
+                )
+
+        except urllib.error.HTTPError as exc:
+            details = exc.read().decode("utf-8", errors="replace")
+            print(f"[mail] Resend HTTP error {exc.code}: {details}")
+            status = "failed"
+
+        except Exception as exc:
             print(f"[mail] failed: {exc}")
             status = "failed"
+
     own = conn is None
     conn = conn or get_db()
-    conn.execute(
-        "INSERT INTO notifications (user_id, kind, recipient, subject, status, created_at) VALUES (?,?,?,?,?,?)",
-        (user_id, kind, to_addr, subject, status, now().isoformat(timespec="seconds")),
-    )
-    conn.commit()
-    if own:
-        conn.close()
+
+    try:
+        conn.execute(
+            """INSERT INTO notifications
+               (user_id, kind, recipient, subject, status, created_at)
+               VALUES (?,?,?,?,?,?)""",
+            (
+                user_id,
+                kind,
+                to_addr,
+                subject,
+                status,
+                now().isoformat(timespec="seconds"),
+            ),
+        )
+        conn.commit()
+    finally:
+        if own:
+            conn.close()
+
     return status
 
 
 def notify_caregivers(conn, user_id, kind, subject, body):
     sent_any = False
-    for c in conn.execute("SELECT * FROM caregivers WHERE user_id=?", (user_id,)).fetchall():
-        if send_email(user_id, kind, c["email"], subject, body, conn) == "sent":
+
+    caregivers = conn.execute(
+        "SELECT * FROM caregivers WHERE user_id=?", (user_id,)
+    ).fetchall()
+
+    for caregiver in caregivers:
+        if send_email(
+            user_id, kind, caregiver["email"], subject, body, conn
+        ) == "sent":
             sent_any = True
+
     return sent_any
 
 
