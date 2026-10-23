@@ -33,29 +33,29 @@ import urllib.error
 
 def smtp_configured():
     # Keep the existing function name for compatibility.
-    return bool(os.environ.get("RESEND_API_KEY", "").strip())
+    return bool(os.environ.get("BREVO_API_KEY", "").strip())
 
 
 def send_email(user_id, kind, to_addr, subject, body, conn=None):
-    """Send email through Resend and record the outcome."""
+    """Send email through Brevo (free, no domain needed) and record the outcome."""
     status = "not_configured"
-    api_key = os.environ.get("RESEND_API_KEY", "").strip()
+    api_key = os.environ.get("BREVO_API_KEY", "").strip()
+    sender_email = os.environ.get("MG_SENDER_EMAIL", "").strip()
 
-    if api_key:
+    if api_key and sender_email:
         try:
             payload = {
-                "from": "MediGuardian <onboarding@resend.dev>",
-                "to": [to_addr],
+                "sender": {"name": "MediGuardian", "email": sender_email},
+                "to": [{"email": to_addr}],
                 "subject": subject,
-                "text": body,
+                "textContent": body,
             }
 
-            
             req = urllib.request.Request(
-                "https://api.resend.com/emails",
+                "https://api.brevo.com/v3/smtp/email",
                 data=json.dumps(payload).encode("utf-8"),
                 headers={
-                    "Authorization": f"Bearer {api_key}",
+                    "api-key": api_key,
                     "Content-Type": "application/json",
                     "Accept": "application/json",
                     "User-Agent": "MediGuardian/1.0",
@@ -63,17 +63,12 @@ def send_email(user_id, kind, to_addr, subject, body, conn=None):
                 method="POST",
             )
 
-
             with urllib.request.urlopen(req, timeout=20) as response:
-                status = (
-                    "sent"
-                    if 200 <= response.status < 300
-                    else "failed"
-                )
+                status = "sent" if 200 <= response.status < 300 else "failed"
 
         except urllib.error.HTTPError as exc:
             details = exc.read().decode("utf-8", errors="replace")
-            print(f"[mail] Resend HTTP error {exc.code}: {details}")
+            print(f"[mail] Brevo HTTP error {exc.code}: {details}")
             status = "failed"
 
         except Exception as exc:

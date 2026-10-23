@@ -459,7 +459,7 @@ def caregiver_test(cid):
                             "You will get a short email when a dose is confirmed or not confirmed.\n\n- MediGuardian", conn)
         flash({"sent": f"Test message sent to {c['email']}.",
                "failed": "The email could not be sent. Check your internet and email settings.",
-               "not_configured": "Email isn't set up on this device yet. See the README to add Gmail settings."}[st],
+               "not_configured": "Email isn't set up yet. Add BREVO_API_KEY and MG_SENDER_EMAIL in your environment settings."}[st],
               "success" if st == "sent" else "error")
     conn.close()
     return redirect(url_for("caregivers"))
