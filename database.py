@@ -124,6 +124,8 @@ SEED = [
 def get_db():
     conn = sqlite3.connect(DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 30000")   # wait for locks instead of failing at once
+    conn.execute("PRAGMA journal_mode = WAL")     # readers and writers stop blocking each other
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
