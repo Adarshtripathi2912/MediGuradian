@@ -39,7 +39,7 @@ Home (dashboard) | Medicines (add, edit, delete, stock) | Search (local Indian b
 python -m unittest tests.test_app -v
 ```
 
-## Honest limitations (put these in your report)
+## Honest limitations 
 - **Browser notifications only work while a MediGuardian page is open** (or the installed app/browser is still alive). Keep the Home page or another signed-in page open, allow notifications, and use `http://127.0.0.1:5000` on the same laptop. Notifications when the browser is fully closed need Web Push infrastructure, which is not built. Email is the dependable alert once SMTP is tested.
 - The server must be running for missed-dose checks and emails. On a phone, Android may stop Termux in the background (use `termux-wake-lock`).
 - **Public deployment is separate and untested.** Free hosts often wipe local SQLite files on restart, so you would need a persistent disk or a hosted database. Set `MG_SECRET`, serve over HTTPS and test it independently before relying on it.
@@ -47,7 +47,7 @@ python -m unittest tests.test_app -v
 - Caregivers receive email only; they have no separate login.
 - Medicine information is general. The app never prescribes or changes a dose.
 
-## Test it on your own device (5 minutes)
+## Test it on your own device 
 1. Register, add "Paracetamol", amount 1, stock 4, and a reminder 2 minutes from now (twice a day).
 2. Tap "I took it" and check the stock drops by 1.
 3. Search "Dolo 650", "Crocin", or "Telma 40" - matching local catalogue entries should appear even if the FDA lookup is offline. US label details may appear when openFDA finds a match.
