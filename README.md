@@ -13,6 +13,8 @@ Then open Chrome and go to `http://127.0.0.1:5000`. Keep Termux open while you u
 
 **Laptop (Windows)**: double-click `run.bat`.  **Laptop (Mac/Linux)**: `bash run.sh`.
 
+**Visit Website By Click On Link**:https://mediguradian.onrender.com
+
 To open it on your phone from the laptop (same Wi-Fi), set `MG_HOST=0.0.0.0` in `.env`, restart, and visit `http://<laptop-ip>:5000`.
 
 ## Set up caregiver emails (Windows laptop)
@@ -53,3 +55,13 @@ python -m unittest tests.test_app -v
 3. Search "Dolo 650", "Crocin", or "Telma 40" - matching local catalogue entries should appear even if the FDA lookup is offline. US label details may appear when openFDA finds a match.
 4. Add yourself as a caregiver and press "Send a test message".
 5. Add a reminder a few minutes ahead. Keep a signed-in page open and allow browser notifications. Separately, add a reminder and do not confirm it; after the configured grace period it should turn Missed and attempt to email the caregiver once.
+
+## MediGuardian
+
+A smart medicine management and reminder system designed to help people manage their medications efficiently.
+
+## 🌐 Live Demo: 
+https://mediguradian.onrender.com
+
+## 💻 Source Code: 
+https://github.com/Adarshtripathi2912/MediGuardian
